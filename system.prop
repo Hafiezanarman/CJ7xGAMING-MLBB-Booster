@@ -1,0 +1,6 @@
+# CJ7xGAMING MLBB Performance Booster
+# Only informational, non-functional properties are declared here.
+# All tuning is performed through validated sysfs/settings nodes at runtime
+# by the engines in common/ and is always backed up and restored.
+debug.cj7_mlbb_booster.version=1.1.1
+debug.cj7_mlbb_booster.id=cj7_mlbb_booster
