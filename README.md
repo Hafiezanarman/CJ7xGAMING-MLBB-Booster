@@ -1,7 +1,7 @@
 # CJ7xGAMING MLBB Performance Booster
 
 **Module ID:** `cj7_mlbb_booster`  
-**Version:** 1.1.1 (versionCode 3)  
+**Version:** 1.1.2 (versionCode 4)  
 **Author:** CJ7  
 **Developer:** CJ7xGAMING  
 **Target game:** Mobile Legends: Bang Bang (`com.mobile.legends`, `com.mobilelegends.mi`)  
@@ -160,6 +160,158 @@ The fifth `extreme_value` field is optional: when omitted, EXTREME reuses the `p
 - When the thermal guard reports a nominal temperature, the big cluster may switch to the standard `performance` governor; if the device becomes warm, the governor returns to `schedutil` automatically.
 - `SCHED_BOOST=1` toggles the kernel's documented `sched_boost` knob for PERFORMANCE and EXTREME only while the device is cool. It is backed up and restored like every other value, and removed as soon as the device warms up. Devices without that node report `[SKIP]`.
 - Game threads get `NICE_PERFORMANCE=-3` and `NICE_EXTREME=-5` (balanced `-1`), still normal non-real-time priorities and fully restored on exit.
+- `GPU_FLOOR_PERFORMANCE=55` plus `GPU_BOOST_EXTRA=10` raises the GPU floor further; EXTREME uses `GPU_FLOOR_EXTREME=70` instead. Adreno `gpuclk_min_freq` is boosted as well when that documented node exists.
+- `min_refresh_rate` is paired with `peak_refresh_rate` so supported high refresh rates stick better on firmware that honours both keys. PERFORMANCE caps the request at 120 Hz; EXTREME uses `FPS_EXTREME_CAP=144`. Neither profile requests a rate that the display service does not advertise.
+
+All of these remain reversible, respect OEM ceilings, and are rolled back when the game exits, the device heats up, the module is disabled, or the module is uninstalled. Thermal guard degrades EXTREME → PERFORMANCE when warm, and directly to BATTERY when hot.
+
+---
+
+## 8. Compatibility information
+
+- Governor and frequency writes use only values read from `scaling_available_governors`, `scaling_available_frequencies`, `available_governors` and `available_frequencies`.
+- CPU/GPU maximum frequencies are never increased above the values present when tuning starts.
+- `scaling_max_freq` and `max_freq` are never written.
+- Thermal, fingerprint, lockdown and other security nodes are never written.
+- Display changes use `settings put system peak_refresh_rate` only for rates present in `dumpsys display`. OEMs may still ignore the request.
+- Game thread priority uses `renice` (falls back to a logged skip if unavailable).
+- KernelSU Next and APatch module formats are handled by the same scripts; no root-solution-specific binaries are used.
+
+**No 120 FPS promise:** 120 Hz is requested only when the device firmware and display panel advertise 120 Hz and the game itself supports high frame rates on that device.
+
+---
+
+## 9. Safety information
+
+- Backup before write is mandatory in every engine.
+- All sysfs paths are checked for `/sys/` prefix, existence and writability.
+- Rollback runs on game exit, process change, module disable, uninstall, and at both boot stages if a previous session left tuning applied.
+- No aggressive cache cleaning, no killing of system apps, no ZRAM disabling.
+- No DNS, proxy, carrier or firewall changes.
+- No modification of MLBB files, memory or anti-cheat behaviour.
+- Logs are capped and rotated to avoid filling storage.
+
+Rooting and systemless modification always carry risk. Use only on a device you own, keep backups, and test one profile at a time.
+
+---
+
+## 10. Troubleshooting
+
+| Problem | Action |
+|---|---|
+| `cj7-mlbb: not found` | Use `su -c cj7-mlbb ...`; verify `/system/bin/cj7-mlbb` exists after reboot. |
+| `[FAIL] ROOT ACCESS` | Grant root to Termux and run inside `su`. |
+| `[SKIP] GPU DETECTION` | Kernel has no GPU devfreq node; GPU tuning is intentionally not performed. |
+| `[SKIP] DISPLAY REFRESH RATE` | Display service does not expose rates; no fake unlock is attempted. |
+| Game not detected | Check `pm path com.mobile.legends`; some regions use `com.mobilelegends.mi` (both are supported). |
+| Device gets warm | Thermal guard automatically downgrades extreme → performance → balanced → battery. Do not disable OEM thermal protection. |
+| Settings did not restore | Run `su -c cj7-mlbb restore`, then check `su -c cj7-mlbb logs`. |
+| Bootloop after other modules | Boot into safe mode, disable conflicting tuning modules, then re-enable this one. |
+| No logs | Check that the module directory is writable; fallback logs are in `/data/adb/cj7_mlbb_booster/logs/`. |
+
+---
+
+## 11. Module structure
+
+```
+CJ7xGAMING-MLBB-Booster/
+├── META-INF/com/google/android/{update-binary,updater-script}
+├── module.prop
+├── update.json                 # remote update manifest for Magisk update notifications
+├── customize.sh
+├── service.sh
+├── post-fs-data.sh
+├── uninstall.sh
+├── system.prop
+├── common/
+│   ├── functions.sh
+│   ├── cpu_engine.sh
+│   ├── gpu_engine.sh
+│   ├── fps_engine.sh
+│   ├── touch_engine.sh
+│   ├── ram_engine.sh
+│   ├── thermal_guard.sh
+│   ├── network_engine.sh
+│   ├── game_detector.sh
+│   ├── performance_profiles.sh
+│   └── restore.sh
+├── bin/cj7-mlbb
+├── bin/busybox                 # genuine static ARM64 BusyBox 1.36.1
+├── classes.dex                 # real compiled Java integrity self-test
+├── LICENSE-BusyBox.txt         # GPLv2 + upstream attribution
+├── source/com/cj7xgaming/mlbb/SelfTest.java
+├── system/bin/cj7-mlbb
+├── system/bin/cj7-busybox      # optional BusyBox launcher (systemless)
+├── system/bin/cj7-selftest     # app_process launcher for classes.dex
+├── webroot/                    # neon dark purple WebUI
+│   ├── index.html
+│   ├── style.css
+│   └── app.js
+├── logs/README.txt
+└── README.md
+```
+
+---
+
+## 12. Uninstallation
+
+1. Recommended first: `su -c cj7-mlbb disable` (restores values immediately).
+2. Magisk → Modules → CJ7xGAMING MLBB Performance Booster → Remove → Reboot.
+3. The module `uninstall.sh` restores backed-up values, stops the daemon and removes `/data/adb/cj7_mlbb_booster`.
+
+Manual removal of the state directory is safe only after the module has been removed.
+
+---
+
+## 13. Repository and updates
+
+- Source repository: https://github.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster.git
+- Web page: https://github.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster
+- Clone locally: `git clone https://github.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster.git`
+- `module.prop` exposes this URL in the standard `support` field, so root managers can show it as the module's support link. `cj7-mlbb status` prints it as `[OK] REPOSITORY: ...` and the installer prints `Source : ...`.
+- `module.prop` now includes the standard `updateJson` field. The manifest is `update.json` in this module folder. Magisk (and managers that honour the same field) compare `versionCode` with the installed module and show an update notification when the remote version is newer.
+- The manifest points to:
+  - JSON: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/update.json`
+  - ZIP: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/CJ7xGAMING-MLBB-Booster.zip`
+  - Changelog: the `## 14. Changelog` section of this README.
+- **Publishing is required:** upload both `update.json` and the flashable ZIP to branch `main` (or edit those URLs to your own host). The repository currently contains only `LICENSE` and `README.md`, so the URLs return 404 until the files are published. A 404 simply means no update notification; it does not affect installation or tuning.
+- For each future release, bump `version`/`versionCode` in both `module.prop` and `update.json`, then replace the ZIP at `zipUrl`.
+- The repository URL was verified live on 29 Nov 2026: GitHub returns HTTP 200 and branch `main` exists at commit `1628ae8`.
+
+---
+
+## 14. Changelog
+
+### 1.1.2 (versionCode 4)
+
+- Added `webroot/` WebUI with a neon dark purple background for KSU/Magisk module managers that support module WebUI.
+- Included quick profile/command panel (status, enable/disable, restore, logs, selftest) with copy-to-shell and optional KSU exec API support.
+- Bumped module version to `1.1.2` (`versionCode=4`) and updated update manifest.
+
+### 1.1.1 (versionCode 3)
+
+- Added standard Magisk `updateJson` support via `module.prop` and a new `update.json` manifest, so users can receive update notifications when a newer `versionCode` is published.
+- Documented the publishing requirement for the JSON and ZIP URLs.
+
+### 1.1.0 (versionCode 2)
+
+- Added the `extreme` profile: higher CPU/GPU floors, `NICE_EXTREME=-5`, optional higher refresh-rate cap, and an optional fifth value in the touch allowlist.
+- EXTREME degrades to PERFORMANCE when warm and BATTERY when hot; all values remain backed up and restored.
+- Added new config keys (`CPU_FLOOR_EXTREME`, `CPU_FLOOR_BIG_EXTREME`, `GPU_FLOOR_EXTREME`, `NICE_EXTREME`, `FPS_EXTREME_CAP`) and clamped all floor percentages to 0–100.
+- Existing user configs are updated with the new keys without overwriting saved values.
+
+### 1.0.0 (versionCode 1)
+
+- Initial release with `balanced`, `performance` and `battery` profiles.
+
+---
+
+## 15. Disclaimer
+
+This module is provided as-is. It does not guarantee any specific FPS number, latency improvement or game behaviour. Results depend on device firmware, kernel, thermal conditions and the game itself. Use at your own risk and in accordance with the game's terms of service.
+
+**Author: CJ7 — Developer: CJ7xGAMING**
+fully restored on exit.
 - `GPU_FLOOR_PERFORMANCE=55` plus `GPU_BOOST_EXTRA=10` raises the GPU floor further; EXTREME uses `GPU_FLOOR_EXTREME=70` instead. Adreno `gpuclk_min_freq` is boosted as well when that documented node exists.
 - `min_refresh_rate` is paired with `peak_refresh_rate` so supported high refresh rates stick better on firmware that honours both keys. PERFORMANCE caps the request at 120 Hz; EXTREME uses `FPS_EXTREME_CAP=144`. Neither profile requests a rate that the display service does not advertise.
 
