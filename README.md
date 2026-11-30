@@ -1,7 +1,8 @@
-# CJ7xGAMING MLBB Performance Booster
+# CJ7-MLBB-PERFORMANCE
 
+**Display name:** `CJ7-MLBB-PERFORMANCE`  
 **Module ID:** `cj7_mlbb_booster`  
-**Version:** 1.1.6 (versionCode 8)  
+**Version:** 1.1.7 (versionCode 9)  
 **Author:** CJ7  
 **Developer:** CJ7xGAMING  
 **Target game:** Mobile Legends: Bang Bang (`com.mobile.legends`, `com.mobilelegends.mi`)  
@@ -61,7 +62,7 @@ Live WebUI command execution requires a manager that exposes the KernelSU-compat
 
 ## 5. Installation
 
-1. Flash/install the versioned file `CJ7xGAMING-MLBB-Booster-v1.1.6.zip` from Magisk → Modules → Install from storage (or the equivalent in KernelSU / APatch). Do **not** install an older generic `CJ7xGAMING-MLBB-Booster.zip`; the remote generic ZIP was stale at 1.1.2 when this release was prepared.
+1. Flash/install the versioned file `CJ7xGAMING-MLBB-Booster-v1.1.7.zip` from Magisk → Modules → Install from storage (or the equivalent in KernelSU / APatch). Do **not** install an older generic `CJ7xGAMING-MLBB-Booster.zip`; the remote generic ZIP was stale at 1.1.2 when this release was prepared.
 2. The installer prints a hardware compatibility report. ARM64 and Android 10+ are required.
 3. Reboot.
 4. Verify:
@@ -310,7 +311,7 @@ CJ7xGAMING-MLBB-Booster/
 ## 12. Uninstallation
 
 1. Recommended first: `su -c 'cj7-mlbb disable'` (restores values immediately).
-2. Magisk → Modules → CJ7xGAMING MLBB Performance Booster → Remove → Reboot.
+2. Magisk → Modules → CJ7-MLBB-PERFORMANCE → Remove → Reboot.
 3. The module `uninstall.sh` restores backed-up values, stops the daemon and removes `/data/adb/cj7_mlbb_booster`.
 
 Manual removal of the state directory is safe only after the module has been removed.
@@ -326,15 +327,20 @@ Manual removal of the state directory is safe only after the module has been rem
 - `module.prop` now includes the standard `updateJson` field. The manifest is `update.json` in this module folder. Magisk (and managers that honour the same field) compare `versionCode` with the installed module and show an update notification when the remote version is newer.
 - The manifest points to:
   - JSON: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/update.json`
-  - ZIP: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/CJ7xGAMING-MLBB-Booster-v1.1.6.zip`
+  - ZIP: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/CJ7xGAMING-MLBB-Booster-v1.1.7.zip`
   - Changelog: `https://github.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/blob/main/README.md#14-changelog`
-- **Publishing:** upload `update.json` **and** a ZIP whose internal version matches it. The local release bundle for this build is `CJ7xGAMING-MLBB-Booster-v1.1.6.zip`. Do not reuse the generic remote ZIP: on 30 Nov 2026 it was verified to still contain 1.1.2 / `versionCode 4` while the remote JSON advertised 1.1.3 / 5, which can make an “update” install an older module. A stale JSON only disables the update notification; a mismatched ZIP is the real danger.
+- **Publishing:** upload `update.json` **and** a ZIP whose internal version matches it. The local release bundle for this build is `CJ7xGAMING-MLBB-Booster-v1.1.7.zip`. Do not reuse the generic remote ZIP: on 30 Nov 2026 it was verified to still contain 1.1.2 / `versionCode 4` while the remote JSON advertised 1.1.3 / 5, which can make an “update” install an older module. A stale JSON only disables the update notification; a mismatched ZIP is the real danger.
 - For each future release, bump `version`/`versionCode` in `module.prop`, `update.json`, `common/functions.sh`, `system.prop`, the installer banner, the CLI banner and the WebUI version label, publish a new versioned ZIP, and set `zipUrl` to that exact file.
 - The repository URL and remote JSON were verified live on 30 Nov 2026. The remote generic ZIP was also checked and found stale; until it is republished, install the versioned local bundle instead of using the manager’s update button.
 
 ---
 
 ## 14. Changelog
+
+### 1.1.7 (versionCode 9)
+
+- Changed the root-manager display name to `CJ7-MLBB-PERFORMANCE`. The module ID (`cj7_mlbb_booster`), install folder, CLI name and config/state paths are unchanged, so an update over v1.1.6 preserves settings.
+- Bumped every displayed version to `1.1.7` (`versionCode 9`) and updated the CLI, installer, WebUI and `zipUrl` to the v1.1.7 bundle.
 
 ### 1.1.6 (versionCode 8)
 

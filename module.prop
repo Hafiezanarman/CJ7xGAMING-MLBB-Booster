@@ -1,7 +1,7 @@
 id=cj7_mlbb_booster
-name=CJ7xGAMING MLBB Performance Booster
-version=1.1.6
-versionCode=8
+name=CJ7-MLBB-PERFORMANCE
+version=1.1.7
+versionCode=9
 updateJson=https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/update.json
 author=CJ7
 description=Advanced MLBB gaming performance optimization engine with neon dark purple WebUI and live root command execution. Developed by CJ7.

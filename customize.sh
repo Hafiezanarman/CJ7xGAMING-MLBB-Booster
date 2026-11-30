@@ -23,12 +23,12 @@ else
 fi
 
 ui_print "${C_K}${C_R}================================================${C_D}"
-ui_print "${C_K}${C_S}             CJ7xGAMING${C_D}"
-ui_print "${C_K}${C_R}       MLBB PERFORMANCE BOOSTER${C_D}"
+ui_print "${C_K}${C_S}       CJ7-MLBB-PERFORMANCE${C_D}"
+ui_print "${C_K}${C_R}       MLBB ROOT PERFORMANCE${C_D}"
 ui_print "${C_K}${C_S}------------------------------------------------${C_D}"
 ui_print "${C_K}${C_S} Developer : CJ7xGAMING${C_D}"
 ui_print "${C_K}${C_S} Author    : CJ7${C_D}"
-ui_print "${C_K}${C_S} Version   : 1.1.6 (versionCode 8)${C_D}"
+ui_print "${C_K}${C_S} Version   : 1.1.7 (versionCode 9)${C_D}"
 ui_print "${C_K}${C_S} Target    : Mobile Legends: Bang Bang${C_D}"
 ui_print "${C_K}${C_S} Theme     : Neon Dark Purple WebUI${C_D}"
 ui_print "${C_K}${C_R}================================================${C_D}"
