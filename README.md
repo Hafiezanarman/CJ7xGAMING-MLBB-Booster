@@ -1,7 +1,7 @@
 # CJ7xGAMING MLBB Performance Booster
 
 **Module ID:** `cj7_mlbb_booster`  
-**Version:** 1.1.4 (versionCode 6)  
+**Version:** 1.1.6 (versionCode 8)  
 **Author:** CJ7  
 **Developer:** CJ7xGAMING  
 **Target game:** Mobile Legends: Bang Bang (`com.mobile.legends`, `com.mobilelegends.mi`)  
@@ -28,11 +28,12 @@ This module does not modify MLBB memory or game files, does not bypass anti-chea
 | FPS / display | Reads supported refresh rates from the display service. Requests a rate only when the firmware advertises it (60/90/120 Hz where actually supported), and pairs `peak_refresh_rate` with `min_refresh_rate` where available. No fake FPS unlocks. |
 | Touch | Detects touch interfaces. Because Android has no universal documented latency node, it writes nothing by default. Device-specific, user-documented nodes can be enabled through an allowlist. Firmware is never modified. |
 | RAM | Monitors `MemAvailable`, PSI memory pressure and ZRAM. Keeps Android LMKD intact: no cache cleaning, no app kills, no ZRAM changes. |
-| Thermal | Monitors SoC/GPU/battery temperatures and thermal service status. Degrades tuning when warm/hot. Never writes thermal nodes or disables throttling. |
+| Thermal | Monitors SoC/GPU/battery temperatures and thermal service status. Degrades tuning when warm/hot. Never writes thermal nodes or disables throttling. The WebUI shows live level/temperatures and the effective profile. |
 | Network | Monitors Wi-Fi/mobile interfaces, default route and link changes. No DNS, proxy, carrier or routing changes. Server-side latency is not claimed or affected. |
 | Game detection | Polls `/proc/<pid>/cmdline` for exact MLBB package names, so truncated `comm` names are handled. Activates on game start and restores on exit, including abnormal termination. |
 | WebUI | Neon dark purple WebUI with live command execution through the root manager bridge (KernelSU, KSU-Next, APatch, WebUI X). Only allowlisted actions are accepted; no arbitrary shell text from the page is evaluated. Falls back to copy-to-shell when no bridge exists. |
-| Profiles | `balanced` (default), `performance`, `extreme`, `battery`. Thermal guard can temporarily downgrade the effective profile. |
+| Profiles | `auto` (default), `balanced`, `performance`, `extreme`, `battery`. `auto` picks a safe base profile at game start from the current thermal level; thermal guard can then temporarily downgrade the effective profile. |
+| EXTREME engine | A separate opt-in layer above the EXTREME profile. It raises CPU/GPU minimum frequencies inside kernel-reported ranges, adds a modest extra `nice` priority to render threads, and runs only while EXTREME is effective, MLBB is active, temperature is nominal and battery is sufficient. Fully backed up and restored. |
 | Safety | Path validation, writable-node checks, backup-before-write, idempotent restore, stale-state rollback at boot, log rotation. |
 
 ---
@@ -60,7 +61,7 @@ Live WebUI command execution requires a manager that exposes the KernelSU-compat
 
 ## 5. Installation
 
-1. Flash/install the versioned file `CJ7xGAMING-MLBB-Booster-v1.1.4.zip` from Magisk → Modules → Install from storage (or the equivalent in KernelSU / APatch). Do **not** install an older generic `CJ7xGAMING-MLBB-Booster.zip`; the remote generic ZIP was stale at 1.1.2 when this release was prepared.
+1. Flash/install the versioned file `CJ7xGAMING-MLBB-Booster-v1.1.6.zip` from Magisk → Modules → Install from storage (or the equivalent in KernelSU / APatch). Do **not** install an older generic `CJ7xGAMING-MLBB-Booster.zip`; the remote generic ZIP was stale at 1.1.2 when this release was prepared.
 2. The installer prints a hardware compatibility report. ARM64 and Android 10+ are required.
 3. Reboot.
 4. Verify:
@@ -81,12 +82,19 @@ Tuning activates automatically when MLBB starts and is restored when MLBB stops.
 
 ```sh
 su -c 'cj7-mlbb status'
+su -c 'cj7-mlbb thermal'
+su -c 'cj7-mlbb target'
+su -c 'cj7-mlbb launch'
+su -c 'cj7-mlbb extreme status'
+su -c 'cj7-mlbb extreme on'
+su -c 'cj7-mlbb extreme off'
 su -c 'cj7-mlbb enable'
 su -c 'cj7-mlbb disable'
 su -c 'cj7-mlbb profile balanced'
 su -c 'cj7-mlbb profile performance'
 su -c 'cj7-mlbb profile extreme'
 su -c 'cj7-mlbb profile battery'
+su -c 'cj7-mlbb profile auto'
 su -c 'cj7-mlbb restore'
 su -c 'cj7-mlbb logs'
 su -c 'cj7-mlbb busybox'
@@ -99,8 +107,12 @@ su -c 'cj7-selftest'
 `cj7-mlbb` is available in the root shell PATH through the systemless wrapper installed at `/system/bin/cj7-mlbb`.
 
 - `status` — full diagnostics, no changes made.
+- `thermal` — current thermal level, temperatures, auto base and effective profile.
+- `target` — target MLBB app, installed packages and running pids.
+- `launch` — launch the installed supported MLBB package via root; refuses if MLBB is not installed.
+- `extreme {on|off|status}` — control and inspect the separate EXTREME engine. It remains dormant until the effective profile is `extreme`.
 - `enable` / `disable` — control automatic detection; `disable` also restores everything.
-- `profile ...` — saved immediately; applied at once if the game is running.
+- `profile ...` — saved immediately; applied at once if the game is running. `auto` selects the base profile from temperature.
 - `restore` — rolls back current tuning but keeps the enabled/disabled state.
 - `logs` — last 80 lines of the diagnostic log.
 - `busybox` — runs the bundled static ARM64 BusyBox on demand. Add any applet and its arguments, e.g. `su -c 'cj7-mlbb busybox du -sh /data/adb'`.
@@ -109,10 +121,10 @@ su -c 'cj7-selftest'
 
 Open the module WebUI from KernelSU, KernelSU-Next, APatch, WebUI X or another manager exposing the KernelSU-compatible `ksu.exec` bridge. Profile buttons and quick commands are executed immediately through `/data/adb/modules/cj7_mlbb_booster/webui.sh`.
 
-- The bridge accepts only `status`, `enable`, `disable`, `restore`, `logs`, `selftest`, `version`, `help` and `profile <balanced|performance|extreme|battery>`.
+- The bridge accepts only `status`, `thermal`, `target`, `launch`, `extreme <on|off|status>`, `enable`, `disable`, `restore`, `logs`, `selftest`, `version`, `help` and `profile <auto|balanced|performance|extreme|battery>`. There is no WebUI button for the engine toggle; use the CLI or add your own allowlisted call if desired.
 - It never evaluates arbitrary text from the page, so a UI label or injected script cannot become a shell command.
 - Command output is shown in the WebUI. Without an exec bridge, the exact `su -c 'cj7-mlbb ...'` command is shown so it can be copied into a root shell.
-- Diagnostics (`status`) run automatically on open when the bridge is available.
+- Diagnostics (`status`), thermal state (`thermal`) and target app state (`target`) refresh automatically on open when the bridge is available. The Thermal card shows level, SoC/GPU/battery temperatures, saved profile and effective profile. The Target App card shows the MLBB icon, supported packages, installed/running state, **Check target** and **Launch MLBB** buttons.
 
 ### Bundled BusyBox (ARM64)
 
@@ -147,6 +159,18 @@ Runtime state lives in `/data/adb/cj7_mlbb_booster/`:
 | `logs/booster.log` | Fallback log location |
 | `/data/adb/modules/cj7_mlbb_booster/logs/booster.log` | Primary log location |
 
+### Auto profile (default)
+
+`profile auto` is the default for fresh installs. At MLBB start the daemon reads the current thermal level and picks a base profile from `config`:
+
+```text
+AUTO_PROFILE_NORMAL=performance   # level 0 / normal
+AUTO_PROFILE_WARM=balanced        # level 1 / warm
+AUTO_PROFILE_HOT=battery          # level 2 / hot
+```
+
+Each value must be one of `balanced`, `performance`, `extreme`, `battery`. The existing thermal guard then still applies its normal degradation while the game runs, so an auto-selected `performance` base becomes `balanced` or `battery` as the device heats up. Use `su -c 'cj7-mlbb thermal'` or the WebUI Thermal card to see the saved, base and effective profiles.
+
 ### Touch allowlist (optional)
 
 Android has no universal safe touch-latency sysfs node. If your device documentation explicitly identifies one, create:
@@ -176,6 +200,21 @@ The fifth `extreme_value` field is optional: when omitted, EXTREME reuses the `p
 - `min_refresh_rate` is paired with `peak_refresh_rate` so supported high refresh rates stick better on firmware that honours both keys. PERFORMANCE caps the request at 120 Hz; EXTREME uses `FPS_EXTREME_CAP=144`. Neither profile requests a rate that the display service does not advertise.
 
 All of these remain reversible, respect OEM ceilings, and are rolled back when the game exits, the device heats up, the module is disabled, or the module is uninstalled. Thermal guard degrades EXTREME → PERFORMANCE when warm, and directly to BATTERY when hot.
+
+### EXTREME engine (separate layer)
+
+The EXTREME engine is a new file, `common/extreme_engine.sh`, and is deliberately separate from the EXTREME profile. Enable it with `su -c 'cj7-mlbb extreme on'`, then select `su -c 'cj7-mlbb profile extreme'`. It activates automatically when MLBB starts, and goes dormant again if the effective profile changes, the device warms up, or the game exits.
+
+```text
+EXTREME_ENGINE=1
+EXTREME_ENGINE_CPU_FLOOR=80      # non-big clusters, % of kernel range
+EXTREME_ENGINE_BIG_FLOOR=90      # fastest cluster, % of kernel range
+EXTREME_ENGINE_GPU_FLOOR=90      # GPU min frequency, % of kernel range
+EXTREME_ENGINE_RENDER_NICE=-7    # only recognized render threads
+EXTREME_ENGINE_MIN_BATTERY=25    # engine stays off below this charge
+```
+
+It raises only `scaling_min_freq`, `min_freq` and Adreno `gpuclk_min_freq`; `scaling_max_freq` and `max_freq` are read-only here, so the OEM ceiling is never raised. Frequencies are chosen from `scaling_available_frequencies` / `available_frequencies`. Every write is backed up in `backup/sysfs.txt`, and render-thread `nice` changes are backed up in `backup/nice.txt`. It never writes thermal nodes, disables throttling, uses wakelocks, injects libraries, or touches game/anti-cheat memory. `su -c 'cj7-mlbb status'` and `su -c 'cj7-mlbb extreme status'` report whether it is active and why it is dormant.
 
 ---
 
@@ -246,6 +285,7 @@ CJ7xGAMING-MLBB-Booster/
 │   ├── network_engine.sh
 │   ├── game_detector.sh
 │   ├── performance_profiles.sh
+│   ├── extreme_engine.sh           # separate gated EXTREME performance layer
 │   └── restore.sh
 ├── bin/cj7-mlbb
 ├── bin/busybox                 # genuine static ARM64 BusyBox 1.36.1
@@ -259,7 +299,8 @@ CJ7xGAMING-MLBB-Booster/
 ├── webroot/                    # neon dark purple WebUI with live command execution
 │   ├── index.html
 │   ├── style.css
-│   └── app.js
+│   ├── app.js
+│   └── mlbb-icon.svg           # bundled neon MLBB-inspired header icon
 ├── logs/README.txt
 └── README.md
 ```
@@ -285,15 +326,35 @@ Manual removal of the state directory is safe only after the module has been rem
 - `module.prop` now includes the standard `updateJson` field. The manifest is `update.json` in this module folder. Magisk (and managers that honour the same field) compare `versionCode` with the installed module and show an update notification when the remote version is newer.
 - The manifest points to:
   - JSON: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/update.json`
-  - ZIP: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/CJ7xGAMING-MLBB-Booster-v1.1.4.zip`
+  - ZIP: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/CJ7xGAMING-MLBB-Booster-v1.1.6.zip`
   - Changelog: `https://github.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/blob/main/README.md#14-changelog`
-- **Publishing:** upload `update.json` **and** a ZIP whose internal version matches it. The local release bundle for this build is `CJ7xGAMING-MLBB-Booster-v1.1.4.zip`. Do not reuse the generic remote ZIP: on 30 Nov 2026 it was verified to still contain 1.1.2 / `versionCode 4` while the remote JSON advertised 1.1.3 / 5, which can make an “update” install an older module. A stale JSON only disables the update notification; a mismatched ZIP is the real danger.
+- **Publishing:** upload `update.json` **and** a ZIP whose internal version matches it. The local release bundle for this build is `CJ7xGAMING-MLBB-Booster-v1.1.6.zip`. Do not reuse the generic remote ZIP: on 30 Nov 2026 it was verified to still contain 1.1.2 / `versionCode 4` while the remote JSON advertised 1.1.3 / 5, which can make an “update” install an older module. A stale JSON only disables the update notification; a mismatched ZIP is the real danger.
 - For each future release, bump `version`/`versionCode` in `module.prop`, `update.json`, `common/functions.sh`, `system.prop`, the installer banner, the CLI banner and the WebUI version label, publish a new versioned ZIP, and set `zipUrl` to that exact file.
 - The repository URL and remote JSON were verified live on 30 Nov 2026. The remote generic ZIP was also checked and found stale; until it is republished, install the versioned local bundle instead of using the manager’s update button.
 
 ---
 
 ## 14. Changelog
+
+### 1.1.6 (versionCode 8)
+
+- Added a separate EXTREME performance engine in `common/extreme_engine.sh`, gated by effective profile `extreme`, active MLBB, nominal thermal level and sufficient battery.
+- The engine raises CPU/GPU minimum frequencies only inside kernel-reported ranges and never writes OEM maximum frequency nodes. It also gives recognized render threads a modest extra `nice` priority.
+- Added `EXTREME_ENGINE`, `EXTREME_ENGINE_CPU_FLOOR`, `EXTREME_ENGINE_BIG_FLOOR`, `EXTREME_ENGINE_GPU_FLOOR`, `EXTREME_ENGINE_RENDER_NICE` and `EXTREME_ENGINE_MIN_BATTERY` config keys, synced into existing configs without overwriting user values.
+- Added `cj7-mlbb extreme {on|off|status}` and an allowlisted WebUI `extreme` bridge action; `status` now reports engine state and the reason when it is dormant.
+- Engine writes go through the existing backup engine, and its state is cleared on game exit, disable, restore and boot.
+- Bumped every displayed version to `1.1.6` (`versionCode 8`) and updated `zipUrl` to the v1.1.6 bundle.
+
+### 1.1.5 (versionCode 7)
+
+- Added `profile auto` as the default for fresh installs: MLBB picks a safe base profile at game start from the current thermal level (`performance` normal, `balanced` warm, `battery` hot, all configurable).
+- Added `AUTO_PROFILE_NORMAL`, `AUTO_PROFILE_WARM` and `AUTO_PROFILE_HOT` config keys, synced into existing configs without overwriting user values.
+- Game activation now refreshes thermal state before choosing the AUTO base; the daemon still re-applies tuning when the effective profile changes.
+- Added `cj7-mlbb thermal` and an allowlisted WebUI `thermal` action with a persistent Thermal card showing level, SoC/GPU/battery temperatures, saved profile, base and effective profile.
+- WebUI now has an Auto profile button and refreshes thermal state automatically on open.
+- Added a bundled neon MLBB-inspired SVG icon to the WebUI header (no external asset download).
+- Added a Target App card with MLBB icon, supported packages, installed/running status, allowlisted `target` and `launch` actions, and a `cj7-mlbb launch` root command.
+- Bumped every displayed version to `1.1.5` (`versionCode 7`) and updated `zipUrl` to the v1.1.5 bundle.
 
 ### 1.1.4 (versionCode 6)
 

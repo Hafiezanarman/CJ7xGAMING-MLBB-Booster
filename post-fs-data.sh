@@ -18,5 +18,6 @@ if is_applied; then
     warn "post-fs-data: rolling back sysfs/nice from previous session"
     restore_early
 fi
+write_state "$EXTREME_ENGINE_FILE" "inactive"
 rm -f "$LOCK_FILE" "$DAEMON_PID_FILE" 2>/dev/null
 exit 0

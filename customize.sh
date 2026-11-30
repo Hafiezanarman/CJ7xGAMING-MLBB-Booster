@@ -28,7 +28,7 @@ ui_print "${C_K}${C_R}       MLBB PERFORMANCE BOOSTER${C_D}"
 ui_print "${C_K}${C_S}------------------------------------------------${C_D}"
 ui_print "${C_K}${C_S} Developer : CJ7xGAMING${C_D}"
 ui_print "${C_K}${C_S} Author    : CJ7${C_D}"
-ui_print "${C_K}${C_S} Version   : 1.1.4 (versionCode 6)${C_D}"
+ui_print "${C_K}${C_S} Version   : 1.1.6 (versionCode 8)${C_D}"
 ui_print "${C_K}${C_S} Target    : Mobile Legends: Bang Bang${C_D}"
 ui_print "${C_K}${C_S} Theme     : Neon Dark Purple WebUI${C_D}"
 ui_print "${C_K}${C_R}================================================${C_D}"
@@ -151,6 +151,16 @@ if [ -f "$MODPATH/webui.sh" ] && [ -f "$MODPATH/webroot/app.js" ]; then
 else
     ui_print "  [WARN] WebUI command bridge missing; WebUI stays read-only"
 fi
+if [ -f "$MODPATH/common/performance_profiles.sh" ] && grep -q 'auto)' "$MODPATH/common/performance_profiles.sh" 2>/dev/null; then
+    ui_print "  [OK] AUTO profile + thermal guard included"
+else
+    ui_print "  [WARN] AUTO profile files missing"
+fi
+if [ -f "$MODPATH/common/extreme_engine.sh" ] && grep -q 'EXTREME_ENGINE' "$MODPATH/common/extreme_engine.sh" 2>/dev/null; then
+    ui_print "  [OK] EXTREME performance engine included"
+else
+    ui_print "  [WARN] EXTREME performance engine missing"
+fi
 
 # Preserve user configuration across reinstalls.
 mkdir -p /data/adb/cj7_mlbb_booster/state /data/adb/cj7_mlbb_booster/backup /data/adb/cj7_mlbb_booster/logs 2>/dev/null
@@ -166,6 +176,12 @@ LOG_ENABLED=1
 # 0 = follow system display policy. Any other value must be advertised
 # by the firmware (see "cj7-mlbb status") or it will be ignored.
 FPS_TARGET=0
+
+# AUTO profile: MLBB picks a base profile at game start from thermal level.
+# Values must be one of: balanced | performance | extreme | battery.
+AUTO_PROFILE_NORMAL=performance
+AUTO_PROFILE_WARM=balanced
+AUTO_PROFILE_HOT=battery
 
 # Minimum-frequency floors, in percent of the kernel-reported range.
 # CPU_FLOOR_BIG / CPU_FLOOR_BIG_EXTREME apply only to the fastest cluster in
@@ -196,6 +212,18 @@ NICE_EXTREME=-5
 # this cap. No rate is ever requested unless the display service reports it.
 FPS_EXTREME_CAP=144
 
+# EXTREME engine: a separate layer that activates only when the effective
+# profile is extreme, MLBB is running, thermal level is 0 and battery is not
+# below EXTREME_ENGINE_MIN_BATTERY. Floors are percentages of the kernel-
+# reported range; OEM maximum frequencies are never raised.
+# Toggle with: su -c 'cj7-mlbb extreme on' / 'cj7-mlbb extreme off'
+EXTREME_ENGINE=1
+EXTREME_ENGINE_CPU_FLOOR=80
+EXTREME_ENGINE_BIG_FLOOR=90
+EXTREME_ENGINE_GPU_FLOOR=90
+EXTREME_ENGINE_RENDER_NICE=-7
+EXTREME_ENGINE_MIN_BATTERY=25
+
 # Thermal guard thresholds in degrees Celsius (never disables throttling).
 TEMP_BATTERY_WARM=41
 TEMP_BATTERY_HOT=44
@@ -211,7 +239,12 @@ else
     for _newkey in CPU_BOOST_EXTRA=10 GPU_BOOST_EXTRA=10 SCHED_BOOST=1 \
                    NICE_BALANCED=-1 NICE_PERFORMANCE=-3 \
                    CPU_FLOOR_EXTREME=40 CPU_FLOOR_BIG_EXTREME=60 \
-                   GPU_FLOOR_EXTREME=70 NICE_EXTREME=-5 FPS_EXTREME_CAP=144; do
+                   GPU_FLOOR_EXTREME=70 NICE_EXTREME=-5 FPS_EXTREME_CAP=144 \
+                   AUTO_PROFILE_NORMAL=performance AUTO_PROFILE_WARM=balanced \
+                   AUTO_PROFILE_HOT=battery EXTREME_ENGINE=1 \
+                   EXTREME_ENGINE_CPU_FLOOR=80 EXTREME_ENGINE_BIG_FLOOR=90 \
+                   EXTREME_ENGINE_GPU_FLOOR=90 EXTREME_ENGINE_RENDER_NICE=-7 \
+                   EXTREME_ENGINE_MIN_BATTERY=25; do
         _kn=${_newkey%%=*}
         grep -q "^$_kn=" /data/adb/cj7_mlbb_booster/config 2>/dev/null || printf '%s\n' "$_newkey" >> /data/adb/cj7_mlbb_booster/config
     done

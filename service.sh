@@ -20,6 +20,7 @@ if is_applied; then
     # SettingsProvider is up here, so display settings can be restored too.
     restore_all
 fi
+write_state "$EXTREME_ENGINE_FILE" "inactive"
 write_state "$THERMAL_FILE" 0
 rm -f "$LOCK_FILE" "$DAEMON_PID_FILE" 2>/dev/null
 

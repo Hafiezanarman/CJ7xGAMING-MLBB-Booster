@@ -32,14 +32,21 @@ _action="$1"
 shift 2>/dev/null
 
 case "$_action" in
-    status|enable|disable|restore|logs|selftest|version|help)
+    status|thermal|target|launch|enable|disable|restore|logs|selftest|version|help)
         [ "$#" -eq 0 ] || fail "too many arguments for $_action"
         exec "$CLI" "$_action"
+        ;;
+    extreme)
+        [ "$#" -eq 1 ] || fail "extreme requires exactly one argument"
+        case "$1" in
+            on|off|status) exec "$CLI" extreme "$1" ;;
+            *) fail "unknown extreme option ($1)" ;;
+        esac
         ;;
     profile)
         [ "$#" -eq 1 ] || fail "profile requires exactly one argument"
         case "$1" in
-            balanced|performance|extreme|battery) exec "$CLI" profile "$1" ;;
+            auto|balanced|performance|extreme|battery) exec "$CLI" profile "$1" ;;
             *) fail "unknown profile ($1)" ;;
         esac
         ;;
