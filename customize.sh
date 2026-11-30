@@ -28,9 +28,9 @@ ui_print "${C_K}${C_R}       MLBB PERFORMANCE BOOSTER${C_D}"
 ui_print "${C_K}${C_S}------------------------------------------------${C_D}"
 ui_print "${C_K}${C_S} Developer : CJ7xGAMING${C_D}"
 ui_print "${C_K}${C_S} Author    : CJ7${C_D}"
-ui_print "${C_K}${C_S} Version   : 1.1.1 (versionCode 3)${C_D}"
+ui_print "${C_K}${C_S} Version   : 1.1.3 (versionCode 5)${C_D}"
 ui_print "${C_K}${C_S} Target    : Mobile Legends: Bang Bang${C_D}"
-ui_print "${C_K}${C_S} Theme     : AMOLED Black / Crimson / Titanium${C_D}"
+ui_print "${C_K}${C_S} Theme     : Neon Dark Purple WebUI${C_D}"
 ui_print "${C_K}${C_R}================================================${C_D}"
 ui_print " "
 
@@ -107,6 +107,7 @@ done
 chmod 0755 "$MODPATH/common"/*.sh 2>/dev/null
 chmod 0755 "$MODPATH/bin/cj7-mlbb" 2>/dev/null
 chmod 0755 "$MODPATH/bin/busybox" 2>/dev/null
+chmod 0755 "$MODPATH/webui.sh" 2>/dev/null
 chmod 0755 "$MODPATH/system/bin/cj7-mlbb" 2>/dev/null
 chmod 0755 "$MODPATH/system/bin/cj7-busybox" 2>/dev/null
 chmod 0755 "$MODPATH/system/bin/cj7-selftest" 2>/dev/null
@@ -139,6 +140,13 @@ else
 fi
 if [ -f "$MODPATH/source/com/cj7xgaming/mlbb/SelfTest.java" ]; then
     ui_print "  [OK] Java source included for audit"
+fi
+
+# WebUI command bridge: allowlisted actions only, used by webroot/app.js.
+if [ -f "$MODPATH/webui.sh" ] && [ -f "$MODPATH/webroot/app.js" ]; then
+    ui_print "  [OK] WebUI live command bridge included"
+else
+    ui_print "  [WARN] WebUI command bridge missing; WebUI stays read-only"
 fi
 
 # Preserve user configuration across reinstalls.

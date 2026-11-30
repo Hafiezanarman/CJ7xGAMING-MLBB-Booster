@@ -1,7 +1,7 @@
 # CJ7xGAMING MLBB Performance Booster
 
 **Module ID:** `cj7_mlbb_booster`  
-**Version:** 1.1.2 (versionCode 4)  
+**Version:** 1.1.3 (versionCode 5)  
 **Author:** CJ7  
 **Developer:** CJ7xGAMING  
 **Target game:** Mobile Legends: Bang Bang (`com.mobile.legends`, `com.mobilelegends.mi`)  
@@ -31,6 +31,7 @@ This module does not modify MLBB memory or game files, does not bypass anti-chea
 | Thermal | Monitors SoC/GPU/battery temperatures and thermal service status. Degrades tuning when warm/hot. Never writes thermal nodes or disables throttling. |
 | Network | Monitors Wi-Fi/mobile interfaces, default route and link changes. No DNS, proxy, carrier or routing changes. Server-side latency is not claimed or affected. |
 | Game detection | Polls `/proc/<pid>/cmdline` for exact MLBB package names, so truncated `comm` names are handled. Activates on game start and restores on exit, including abnormal termination. |
+| WebUI | Neon dark purple WebUI with live command execution through the root manager bridge (KernelSU, KSU-Next, APatch, WebUI X). Only allowlisted actions are accepted; no arbitrary shell text from the page is evaluated. Falls back to copy-to-shell when no bridge exists. |
 | Profiles | `balanced` (default), `performance`, `extreme`, `battery`. Thermal guard can temporarily downgrade the effective profile. |
 | Safety | Path validation, writable-node checks, backup-before-write, idempotent restore, stale-state rollback at boot, log rotation. |
 
@@ -52,6 +53,8 @@ This module does not modify MLBB memory or game files, does not bypass anti-chea
 - APatch
 
 The module uses standard `module.prop`, `customize.sh`, `service.sh`, `post-fs-data.sh`, `uninstall.sh`, `system.prop` and a `META-INF/com/google/android/` installer stub, so it installs through each root solution's official module installer.
+
+Live WebUI command execution requires a manager that exposes the KernelSU-compatible `ksu.exec` bridge (KernelSU, KSU-Next, APatch, WebUI X, KsuWebUIStandalone). Stock Magisk manager has no WebUI bridge, so use the Termux commands there; installation and tuning are unaffected.
 
 ---
 
@@ -101,6 +104,15 @@ su -c cj7-selftest
 - `restore` — rolls back current tuning but keeps the enabled/disabled state.
 - `logs` — last 80 lines of the diagnostic log.
 - `busybox` — runs the bundled static ARM64 BusyBox on demand. Add any applet and its arguments, e.g. `su -c 'cj7-mlbb busybox du -sh /data/adb'`.
+
+### WebUI (live commands)
+
+Open the module WebUI from KernelSU, KernelSU-Next, APatch, WebUI X or another manager exposing the KernelSU-compatible `ksu.exec` bridge. Profile buttons and quick commands are executed immediately through `/data/adb/modules/cj7_mlbb_booster/webui.sh`.
+
+- The bridge accepts only `status`, `enable`, `disable`, `restore`, `logs`, `selftest`, `version`, `help` and `profile <balanced|performance|extreme|battery>`.
+- It never evaluates arbitrary text from the page, so a UI label or injected script cannot become a shell command.
+- Command output is shown in the WebUI. Without an exec bridge, the exact `su -c cj7-mlbb ...` command is shown so it can be copied into a root shell.
+- Diagnostics (`status`) run automatically on open when the bridge is available.
 
 ### Bundled BusyBox (ARM64)
 
@@ -237,13 +249,14 @@ CJ7xGAMING-MLBB-Booster/
 │   └── restore.sh
 ├── bin/cj7-mlbb
 ├── bin/busybox                 # genuine static ARM64 BusyBox 1.36.1
+├── webui.sh                    # allowlisted WebUI command bridge
 ├── classes.dex                 # real compiled Java integrity self-test
 ├── LICENSE-BusyBox.txt         # GPLv2 + upstream attribution
 ├── source/com/cj7xgaming/mlbb/SelfTest.java
 ├── system/bin/cj7-mlbb
 ├── system/bin/cj7-busybox      # optional BusyBox launcher (systemless)
 ├── system/bin/cj7-selftest     # app_process launcher for classes.dex
-├── webroot/                    # neon dark purple WebUI
+├── webroot/                    # neon dark purple WebUI with live command execution
 │   ├── index.html
 │   ├── style.css
 │   └── app.js
@@ -273,14 +286,21 @@ Manual removal of the state directory is safe only after the module has been rem
 - The manifest points to:
   - JSON: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/update.json`
   - ZIP: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/CJ7xGAMING-MLBB-Booster.zip`
-  - Changelog: the `## 14. Changelog` section of this README.
-- **Publishing is required:** upload both `update.json` and the flashable ZIP to branch `main` (or edit those URLs to your own host). The repository currently contains only `LICENSE` and `README.md`, so the URLs return 404 until the files are published. A 404 simply means no update notification; it does not affect installation or tuning.
-- For each future release, bump `version`/`versionCode` in both `module.prop` and `update.json`, then replace the ZIP at `zipUrl`.
-- The repository URL was verified live on 29 Nov 2026: GitHub returns HTTP 200 and branch `main` exists at commit `1628ae8`.
+  - Changelog: `https://github.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/blob/main/README.md#14-changelog`
+- **Publishing:** upload both `update.json` and the flashable ZIP to branch `main` (or edit those URLs to your own host). Both files are already published on `main`; keep them in sync after every release. A missing or stale JSON only disables the update notification; it does not affect installation or tuning.
+- For each future release, bump `version`/`versionCode` in `module.prop`, `update.json`, `common/functions.sh`, `system.prop`, the installer banner, the CLI banner and the WebUI version label, then replace the ZIP at `zipUrl`.
+- The repository URL and update URLs were verified live on 30 Nov 2026; branch `main` serves the ZIP and JSON through raw.githubusercontent.com.
 
 ---
 
 ## 14. Changelog
+
+### 1.1.3 (versionCode 5)
+
+- WebUI buttons and quick commands now execute immediately through the root manager bridge (`ksu.exec` / MMRL WebUI X) instead of only copying a command.
+- Added `webui.sh`, an allowlisted backend for `status`, `enable`, `disable`, `restore`, `logs`, `selftest`, `version`, `help` and `profile <name>`. Arbitrary shell text from the page is never evaluated.
+- Added automatic `status` refresh when WebUI opens, execution status output, toast feedback where supported, and copy-to-shell fallback when no bridge exists.
+- Synced all displayed version strings to `1.1.3` (`versionCode 5`) and updated `update.json`.
 
 ### 1.1.2 (versionCode 4)
 
