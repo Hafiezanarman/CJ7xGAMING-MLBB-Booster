@@ -2,7 +2,7 @@
 
 **Display name:** `CJ7-MLBB-PERFORMANCE`  
 **Module ID:** `cj7_mlbb_booster`  
-**Version:** 1.1.7 (versionCode 9)  
+**Version:** 1.2.3 (versionCode 15)  
 **Author:** CJ7  
 **Developer:** CJ7xGAMING  
 **Target game:** Mobile Legends: Bang Bang (`com.mobile.legends`, `com.mobilelegends.mi`)  
@@ -32,7 +32,7 @@ This module does not modify MLBB memory or game files, does not bypass anti-chea
 | Thermal | Monitors SoC/GPU/battery temperatures and thermal service status. Degrades tuning when warm/hot. Never writes thermal nodes or disables throttling. The WebUI shows live level/temperatures and the effective profile. |
 | Network | Monitors Wi-Fi/mobile interfaces, default route and link changes. No DNS, proxy, carrier or routing changes. Server-side latency is not claimed or affected. |
 | Game detection | Polls `/proc/<pid>/cmdline` for exact MLBB package names, so truncated `comm` names are handled. Activates on game start and restores on exit, including abnormal termination. |
-| WebUI | Neon dark purple WebUI with live command execution through the root manager bridge (KernelSU, KSU-Next, APatch, WebUI X). Only allowlisted actions are accepted; no arbitrary shell text from the page is evaluated. Falls back to copy-to-shell when no bridge exists. |
+| WebUI | Neon dark purple WebUI with live command execution through the root manager bridge (KernelSU, KSU-Next, APatch, WebUI X). The exec layer accepts synchronous, callback-style (2 or 3 arguments) and Promise-returning bridges, and normalizes `errno`/`code`/`exitCode` plus object, string and error payloads. `webui.sh` uses the bridge directly when it is root and automatically goes through `su` when the manager executes WebUI commands as the app user. Only allowlisted actions are accepted; no arbitrary shell text from the page is evaluated. Falls back to copy-to-shell when no bridge exists. |
 | Profiles | `auto` (default), `balanced`, `performance`, `extreme`, `battery`. `auto` picks a safe base profile at game start from the current thermal level; thermal guard can then temporarily downgrade the effective profile. |
 | EXTREME engine | A separate opt-in layer above the EXTREME profile. It raises CPU/GPU minimum frequencies inside kernel-reported ranges, adds a modest extra `nice` priority to render threads, and runs only while EXTREME is effective, MLBB is active, temperature is nominal and battery is sufficient. Fully backed up and restored. |
 | Safety | Path validation, writable-node checks, backup-before-write, idempotent restore, stale-state rollback at boot, log rotation. |
@@ -62,7 +62,7 @@ Live WebUI command execution requires a manager that exposes the KernelSU-compat
 
 ## 5. Installation
 
-1. Flash/install the versioned file `CJ7xGAMING-MLBB-Booster-v1.1.7.zip` from Magisk → Modules → Install from storage (or the equivalent in KernelSU / APatch). Do **not** install an older generic `CJ7xGAMING-MLBB-Booster.zip`; the remote generic ZIP was stale at 1.1.2 when this release was prepared.
+1. Flash/install the versioned file `CJ7xGAMING-MLBB-Booster-v1.2.3.zip` from Magisk → Modules → Install from storage (or the equivalent in KernelSU / APatch). Do **not** install an older generic `CJ7xGAMING-MLBB-Booster.zip`; the remote generic ZIP was stale at 1.1.2 when this release was prepared.
 2. The installer prints a hardware compatibility report. ARM64 and Android 10+ are required.
 3. Reboot.
 4. Verify:
@@ -327,15 +327,61 @@ Manual removal of the state directory is safe only after the module has been rem
 - `module.prop` now includes the standard `updateJson` field. The manifest is `update.json` in this module folder. Magisk (and managers that honour the same field) compare `versionCode` with the installed module and show an update notification when the remote version is newer.
 - The manifest points to:
   - JSON: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/update.json`
-  - ZIP: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/CJ7xGAMING-MLBB-Booster-v1.1.7.zip`
+  - ZIP: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/CJ7xGAMING-MLBB-Booster-v1.2.3.zip`
   - Changelog: `https://github.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/blob/main/README.md#14-changelog`
-- **Publishing:** upload `update.json` **and** a ZIP whose internal version matches it. The local release bundle for this build is `CJ7xGAMING-MLBB-Booster-v1.1.7.zip`. Do not reuse the generic remote ZIP: on 30 Nov 2026 it was verified to still contain 1.1.2 / `versionCode 4` while the remote JSON advertised 1.1.3 / 5, which can make an “update” install an older module. A stale JSON only disables the update notification; a mismatched ZIP is the real danger.
+- **Publishing:** upload `update.json` **and** a ZIP whose internal version matches it. The local release bundle for this build is `CJ7xGAMING-MLBB-Booster-v1.2.3.zip`. Do not reuse the generic remote ZIP: on 30 Nov 2026 it was verified to still contain 1.1.2 / `versionCode 4` while the remote JSON advertised 1.1.3 / 5, which can make an “update” install an older module. A stale JSON only disables the update notification; a mismatched ZIP is the real danger.
 - For each future release, bump `version`/`versionCode` in `module.prop`, `update.json`, `common/functions.sh`, `system.prop`, the installer banner, the CLI banner and the WebUI version label, publish a new versioned ZIP, and set `zipUrl` to that exact file.
 - The repository URL and remote JSON were verified live on 30 Nov 2026. The remote generic ZIP was also checked and found stale; until it is republished, install the versioned local bundle instead of using the manager’s update button.
 
 ---
 
 ## 14. Changelog
+
+### 1.2.3 (versionCode 15)
+
+- Refreshed the WebUI into a more premium dark-glass control deck: refined typography, gradient icon frame, section numbering, accent-tinted profile cards, command preview bar, thermal meter, and a dedicated console window.
+- All DOM IDs, `.profile[data-profile]`, `.q[data-action]`, `.status.ok|busy|error|info` hooks, and `warm`/`hot` thermal classes are preserved, so the bridge logic and allowlisted execution are unchanged.
+- Bumped every displayed version to `1.2.3` (`versionCode 15`) and updated `zipUrl` to the v1.2.3 bundle.
+
+### 1.2.2 (versionCode 14)
+
+- Fixed the real Magisk/KernelSU WebUI failure `Error invoking exec: Java exception was raised during method invocation`. Native `ksu.exec`/`Axeron.exec` Java interfaces require real `String` arguments; the page now calls `exec(command, '{}', callbackName)` (with a 2-argument fallback) instead of passing function objects.
+- Generic JavaScript bridges that accept `exec(cmd, options, cb)` or `exec(cmd, cb)` remain supported through an optional `cj7Bridge`/`cj7Exec` object.
+- Bumped every displayed version to `1.2.2` (`versionCode 14`) and updated `zipUrl` to the v1.2.2 bundle.
+
+### 1.2.1 (versionCode 13)
+
+- Magisk stock without a root WebUI exec API now opens in a clearly labelled **Mode manual** instead of an error-styled state. This is expected behaviour, not a module failure: commands remain available to copy into a root shell.
+- Added a dedicated `info` status style so compatibility mode is visually distinct from real failures.
+- Bumped every displayed version to `1.2.1` (`versionCode 13`) and updated `zipUrl` to the v1.2.1 bundle.
+
+### 1.2.0 (versionCode 12)
+
+- Fixed native `ksu.exec`/`Axeron.exec` callback bridges that require a callback **name string**: the registered callback now stringifies to its global name while remaining directly callable, so both native and function-style bridges work with one invocation.
+- `status` and `target` now refresh thermal state before reporting the effective profile, so WebUI auto-refresh no longer shows stale `performance` while the device is hot.
+- `daemon_pid_valid()` now only accepts a real `cj7-mlbb ... daemon` cmdline, preventing a reused PID from suppressing daemon startup or causing `stop_daemon` to signal an unrelated CLI process.
+- Source guards no longer mark a dependency as loaded when `source` fails; `restore.sh` sets its own loaded flag only after a successful load.
+- Log rotation now tolerates `wc -l` padding, and daemon PID files are normalized before validation.
+- CPU/GPU frequency pickers and the EXTREME GPU baseline now choose the lowest advertised frequency instead of relying on kernel list order.
+- `enable` verifies state/daemon startup and rolls back when it fails; `launch` falls back from `monkey` to `am` when the former is present but restricted.
+- Installer config migration now inserts a missing trailing newline before appending new keys, preserving a user's `EXTREME_ENGINE=0` setting.
+- Bumped every displayed version to `1.2.0` (`versionCode 12`) and updated `zipUrl` to the v1.2.0 bundle.
+
+### 1.1.9 (versionCode 11)
+
+- Fixed WebUI status errors caused by managers whose exec bridge runs as the app user instead of root. `webui.sh` now detects `id -u`, uses the bridge directly when it is root, and otherwise invokes the allowlisted CLI through `su -c`.
+- The CLI is now called with `sh` instead of relying on its executable bit or shebang, so WebUI commands work even if module files are mounted without exec permission.
+- Added a clear WebUI hint when output contains `[FAIL] ROOT ACCESS`, explaining that the manager bridge needs root or the command must be copied into a root shell.
+- The allowlist and injection checks are unchanged; the su fallback only receives already-validated actions and arguments.
+- Bumped every displayed version to `1.1.9` (`versionCode 11`) and updated `zipUrl` to the v1.1.9 bundle.
+
+### 1.1.8 (versionCode 10)
+
+- Reworked the WebUI exec layer so live commands work with synchronous bridges, callback bridges using `exec(cmd, options, cb)` or `exec(cmd, cb)`, and Promise-returning bridges. A single invocation supports multiple callback signatures, so no command is executed twice.
+- Callback payloads are now normalized from `(code, stdout, stderr)`, `(null, stdout, stderr)`, `(stdout, stderr)` and single result objects/`Error` values. `errno`, `code`, `exitCode`, `stdout`, `output`, `data`, `stderr` and `error` are all understood.
+- Added defensive DOM/event guards, promise rejection handling and a 12-second callback timeout so one failed or slow command cannot crash the page or break the auto-refresh chain.
+- Profile command output now updates the Thermal profile/effective fields immediately, and the WebUI greeting uses the new `CJ7-MLBB-PERFORMANCE` name.
+- Bumped every displayed version to `1.1.8` (`versionCode 10`) and updated `zipUrl` to the v1.1.8 bundle.
 
 ### 1.1.7 (versionCode 9)
 
