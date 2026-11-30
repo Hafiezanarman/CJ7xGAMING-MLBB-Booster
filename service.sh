@@ -17,10 +17,14 @@ fi
 init_state
 if is_applied; then
     warn "stale tuning detected at boot; restoring before restart"
+    # SettingsProvider is up here, so display settings can be restored too.
     restore_all
 fi
 write_state "$THERMAL_FILE" 0
 rm -f "$LOCK_FILE" "$DAEMON_PID_FILE" 2>/dev/null
+
+# Do not respawn the monitor daemon while automatic detection is disabled.
+[ "$(read_state "$ENABLED_FILE")" = "1" ] || exit 0
 
 start_daemon
 exit 0

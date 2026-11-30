@@ -28,7 +28,7 @@ ui_print "${C_K}${C_R}       MLBB PERFORMANCE BOOSTER${C_D}"
 ui_print "${C_K}${C_S}------------------------------------------------${C_D}"
 ui_print "${C_K}${C_S} Developer : CJ7xGAMING${C_D}"
 ui_print "${C_K}${C_S} Author    : CJ7${C_D}"
-ui_print "${C_K}${C_S} Version   : 1.1.3 (versionCode 5)${C_D}"
+ui_print "${C_K}${C_S} Version   : 1.1.4 (versionCode 6)${C_D}"
 ui_print "${C_K}${C_S} Target    : Mobile Legends: Bang Bang${C_D}"
 ui_print "${C_K}${C_S} Theme     : Neon Dark Purple WebUI${C_D}"
 ui_print "${C_K}${C_R}================================================${C_D}"
@@ -97,7 +97,10 @@ else
 fi
 
 ui_print "- [6/6] Installing module files"
-chmod -R 0644 "$MODPATH" 2>/dev/null
+# Set directories and files separately. A blanket "chmod -R 0644" would strip
+# the execute bit from webroot/ and source/, which can break WebUI traversal.
+find "$MODPATH" -type d -exec chmod 0755 {} + 2>/dev/null
+find "$MODPATH" -type f -exec chmod 0644 {} + 2>/dev/null
 for _dir in "$MODPATH" "$MODPATH/META-INF" "$MODPATH/META-INF/com" "$MODPATH/META-INF/com/google" \
             "$MODPATH/META-INF/com/google/android" "$MODPATH/common" "$MODPATH/bin" \
             "$MODPATH/system" "$MODPATH/system/bin" "$MODPATH/logs"; do
@@ -216,5 +219,5 @@ else
 fi
 
 ui_print " "
-ui_print "${C_K}${C_R}INSTALL COMPLETE - reboot, then: su -c cj7-mlbb status${C_D}"
+ui_print "${C_K}${C_R}INSTALL COMPLETE - reboot, then: su -c 'cj7-mlbb status'${C_D}"
 ui_print " "

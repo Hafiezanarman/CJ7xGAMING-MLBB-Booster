@@ -1,7 +1,7 @@
 # CJ7xGAMING MLBB Performance Booster
 
 **Module ID:** `cj7_mlbb_booster`  
-**Version:** 1.1.3 (versionCode 5)  
+**Version:** 1.1.4 (versionCode 6)  
 **Author:** CJ7  
 **Developer:** CJ7xGAMING  
 **Target game:** Mobile Legends: Bang Bang (`com.mobile.legends`, `com.mobilelegends.mi`)  
@@ -60,13 +60,13 @@ Live WebUI command execution requires a manager that exposes the KernelSU-compat
 
 ## 5. Installation
 
-1. Flash/install `CJ7xGAMING-MLBB-Booster.zip` from Magisk → Modules → Install from storage (or the equivalent in KernelSU / APatch).
+1. Flash/install the versioned file `CJ7xGAMING-MLBB-Booster-v1.1.4.zip` from Magisk → Modules → Install from storage (or the equivalent in KernelSU / APatch). Do **not** install an older generic `CJ7xGAMING-MLBB-Booster.zip`; the remote generic ZIP was stale at 1.1.2 when this release was prepared.
 2. The installer prints a hardware compatibility report. ARM64 and Android 10+ are required.
 3. Reboot.
 4. Verify:
 
 ```sh
-su -c cj7-mlbb status
+su -c 'cj7-mlbb status'
 ```
 
 The command must print `[OK] ROOT ACCESS`, `[OK] ARM64 ARCHITECTURE` and the detected engines. Unsupported hardware is reported as `[SKIP] ... NOT SUPPORTED` rather than invented.
@@ -80,20 +80,20 @@ Tuning activates automatically when MLBB starts and is restored when MLBB stops.
 ### Termux commands
 
 ```sh
-su -c cj7-mlbb status
-su -c cj7-mlbb enable
-su -c cj7-mlbb disable
-su -c cj7-mlbb profile balanced
-su -c cj7-mlbb profile performance
-su -c cj7-mlbb profile extreme
-su -c cj7-mlbb profile battery
-su -c cj7-mlbb restore
-su -c cj7-mlbb logs
-su -c cj7-mlbb busybox
+su -c 'cj7-mlbb status'
+su -c 'cj7-mlbb enable'
+su -c 'cj7-mlbb disable'
+su -c 'cj7-mlbb profile balanced'
+su -c 'cj7-mlbb profile performance'
+su -c 'cj7-mlbb profile extreme'
+su -c 'cj7-mlbb profile battery'
+su -c 'cj7-mlbb restore'
+su -c 'cj7-mlbb logs'
+su -c 'cj7-mlbb busybox'
 su -c 'cj7-mlbb busybox uname -a'
 su -c 'cj7-busybox ls -l /data/adb'
-su -c cj7-mlbb selftest
-su -c cj7-selftest
+su -c 'cj7-mlbb selftest'
+su -c 'cj7-selftest'
 ```
 
 `cj7-mlbb` is available in the root shell PATH through the systemless wrapper installed at `/system/bin/cj7-mlbb`.
@@ -111,7 +111,7 @@ Open the module WebUI from KernelSU, KernelSU-Next, APatch, WebUI X or another m
 
 - The bridge accepts only `status`, `enable`, `disable`, `restore`, `logs`, `selftest`, `version`, `help` and `profile <balanced|performance|extreme|battery>`.
 - It never evaluates arbitrary text from the page, so a UI label or injected script cannot become a shell command.
-- Command output is shown in the WebUI. Without an exec bridge, the exact `su -c cj7-mlbb ...` command is shown so it can be copied into a root shell.
+- Command output is shown in the WebUI. Without an exec bridge, the exact `su -c 'cj7-mlbb ...'` command is shown so it can be copied into a root shell.
 - Diagnostics (`status`) run automatically on open when the bridge is available.
 
 ### Bundled BusyBox (ARM64)
@@ -127,7 +127,7 @@ Open the module WebUI from KernelSU, KernelSU-Next, APatch, WebUI X or another m
 - `classes.dex` is a **real compiled Java class**, not a placeholder: `com.cj7xgaming.mlbb.SelfTest`, built with `javac` and R8/D8 (`dex\n039`, 5,216 bytes). Its readable source is shipped at `source/com/cj7xgaming/mlbb/SelfTest.java` for audit.
 - What it actually does: reads `module.prop`, checks that `id=cj7_mlbb_booster`, verifies that `bin/cj7-mlbb`, `bin/busybox` and `system/bin/cj7-busybox` exist and are executable, computes the **SHA-256 of the bundled BusyBox** and compares it with the expected value. It prints `[OK]`/`[FAIL]` lines and exits non-zero on any failure.
 - It **only reads** files. It contains no game logic, no memory editing, no anti-cheat interaction and no writes.
-- Magisk/KernelSU/APatch do not load `classes.dex` automatically. It is invoked on demand by the systemless launcher `/system/bin/cj7-selftest`, which uses Android `app_process -Djava.class.path=... com.cj7xgaming.mlbb.SelfTest`. `su -c cj7-mlbb selftest` uses the same launcher.
+- Magisk/KernelSU/APatch do not load `classes.dex` automatically. It is invoked on demand by the systemless launcher `/system/bin/cj7-selftest`, which uses Android `app_process -Djava.class.path=... com.cj7xgaming.mlbb.SelfTest`. `su -c 'cj7-mlbb selftest'` uses the same launcher.
 - Devices without `app_process` report a clear error; the rest of the module is completely independent of the DEX. `cj7-mlbb status` reports `[OK] SELFTEST DEX: bundled classes.dex (5216 bytes, Java integrity check)`.
 
 ---
@@ -211,13 +211,13 @@ Rooting and systemless modification always carry risk. Use only on a device you 
 
 | Problem | Action |
 |---|---|
-| `cj7-mlbb: not found` | Use `su -c cj7-mlbb ...`; verify `/system/bin/cj7-mlbb` exists after reboot. |
+| `cj7-mlbb: not found` | Use `su -c 'cj7-mlbb ...'`; verify `/system/bin/cj7-mlbb` exists after reboot. |
 | `[FAIL] ROOT ACCESS` | Grant root to Termux and run inside `su`. |
 | `[SKIP] GPU DETECTION` | Kernel has no GPU devfreq node; GPU tuning is intentionally not performed. |
 | `[SKIP] DISPLAY REFRESH RATE` | Display service does not expose rates; no fake unlock is attempted. |
 | Game not detected | Check `pm path com.mobile.legends`; some regions use `com.mobilelegends.mi` (both are supported). |
 | Device gets warm | Thermal guard automatically downgrades extreme → performance → balanced → battery. Do not disable OEM thermal protection. |
-| Settings did not restore | Run `su -c cj7-mlbb restore`, then check `su -c cj7-mlbb logs`. |
+| Settings did not restore | Run `su -c 'cj7-mlbb restore'`, then check `su -c 'cj7-mlbb logs'`. |
 | Bootloop after other modules | Boot into safe mode, disable conflicting tuning modules, then re-enable this one. |
 | No logs | Check that the module directory is writable; fallback logs are in `/data/adb/cj7_mlbb_booster/logs/`. |
 
@@ -268,7 +268,7 @@ CJ7xGAMING-MLBB-Booster/
 
 ## 12. Uninstallation
 
-1. Recommended first: `su -c cj7-mlbb disable` (restores values immediately).
+1. Recommended first: `su -c 'cj7-mlbb disable'` (restores values immediately).
 2. Magisk → Modules → CJ7xGAMING MLBB Performance Booster → Remove → Reboot.
 3. The module `uninstall.sh` restores backed-up values, stops the daemon and removes `/data/adb/cj7_mlbb_booster`.
 
@@ -285,15 +285,25 @@ Manual removal of the state directory is safe only after the module has been rem
 - `module.prop` now includes the standard `updateJson` field. The manifest is `update.json` in this module folder. Magisk (and managers that honour the same field) compare `versionCode` with the installed module and show an update notification when the remote version is newer.
 - The manifest points to:
   - JSON: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/update.json`
-  - ZIP: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/CJ7xGAMING-MLBB-Booster.zip`
+  - ZIP: `https://raw.githubusercontent.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/main/CJ7xGAMING-MLBB-Booster-v1.1.4.zip`
   - Changelog: `https://github.com/Hafiezanarman/CJ7xGAMING-MLBB-Booster/blob/main/README.md#14-changelog`
-- **Publishing:** upload both `update.json` and the flashable ZIP to branch `main` (or edit those URLs to your own host). Both files are already published on `main`; keep them in sync after every release. A missing or stale JSON only disables the update notification; it does not affect installation or tuning.
-- For each future release, bump `version`/`versionCode` in `module.prop`, `update.json`, `common/functions.sh`, `system.prop`, the installer banner, the CLI banner and the WebUI version label, then replace the ZIP at `zipUrl`.
-- The repository URL and update URLs were verified live on 30 Nov 2026; branch `main` serves the ZIP and JSON through raw.githubusercontent.com.
+- **Publishing:** upload `update.json` **and** a ZIP whose internal version matches it. The local release bundle for this build is `CJ7xGAMING-MLBB-Booster-v1.1.4.zip`. Do not reuse the generic remote ZIP: on 30 Nov 2026 it was verified to still contain 1.1.2 / `versionCode 4` while the remote JSON advertised 1.1.3 / 5, which can make an “update” install an older module. A stale JSON only disables the update notification; a mismatched ZIP is the real danger.
+- For each future release, bump `version`/`versionCode` in `module.prop`, `update.json`, `common/functions.sh`, `system.prop`, the installer banner, the CLI banner and the WebUI version label, publish a new versioned ZIP, and set `zipUrl` to that exact file.
+- The repository URL and remote JSON were verified live on 30 Nov 2026. The remote generic ZIP was also checked and found stale; until it is republished, install the versioned local bundle instead of using the manager’s update button.
 
 ---
 
 ## 14. Changelog
+
+### 1.1.4 (versionCode 6)
+
+- Replaced the installer metadata with the standard Magisk `update-binary`/`#MAGISK` updater stub and fixed installer permissions so `webroot/` and `source/` remain traversable.
+- Fixed `proc_nice()` and `restore_nice()` integer validation; early boot now restores sysfs/nice in `post-fs-data.sh` and leaves display settings backed up for the late `service.sh` pass.
+- Fixed MLBB detection to match exact `/proc/<pid>/cmdline` package tokens, with a safe truncated-`comm` fallback.
+- Fixed gfxinfo janky-frame parsing so `JANKY frames: 123 (2.3%)` is read as `123`, not `12323`.
+- Fixed CLI exit codes: invalid profiles and failed commands now return non-zero instead of always `0`.
+- Fixed WebUI result normalization for bridges that return a JSON string, so status/output is not displayed as raw JSON.
+- Bumped every displayed version to `1.1.4` (`versionCode 6`) and pointed `zipUrl` at a versioned ZIP name to avoid stale generic files.
 
 ### 1.1.3 (versionCode 5)
 
